@@ -1,0 +1,210 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="header-section" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px;">
+    <h2 style="margin: 0; font-size: 1.5rem;">歡迎回來，{{ current_profile_name }}！</h2>
+</div>
+
+{% if not is_today_recorded %}
+<div style="background-color: #fff3cd; color: #856404; padding: 20px; border-radius: 12px; border: 1px solid #ffeeba; margin-bottom: 25px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+        <div style="font-size: 0.95rem;">
+            <strong>📢 今日尚未紀錄：</strong> 您今天還沒有上傳數據喔！
+        </div>
+        <a href="{{ url_for('main.add_data') }}" style="background-color: #856404; color: white; text-decoration: none; padding: 6px 15px; border-radius: 8px; font-size: 0.85rem; font-weight: bold; transition: 0.3s;">
+            立即填寫
+        </a>
+    </div>
+
+    {% include 'partials/_quote_block.html' %}
+</div>
+
+{% else %}
+<div style="background-color: #d4edda; color: #155724; padding: 20px; border-radius: 12px; border: 1px solid #c3e6cb; margin-bottom: 25px;">
+    <div style="margin-bottom: 15px;">
+        <strong>✅ 棒極了！</strong> 您今天已經完成健康紀錄，繼續保持！
+    </div>
+
+    <div style="border-top: 1px dashed rgba(21, 87, 36, 0.2); padding-top: 15px;">
+        <div style="display: flex; gap: 8px;">
+            <span style="font-size: 1.2rem; line-height: 1; color: #28a745;">“</span>
+            <div style="flex: 1;">
+                <p style="font-style: italic; font-size: 0.85rem; margin: 0; opacity: 0.8; font-weight: 300; line-height: 1.4;">
+                    {{ daily_quote.en }}
+                </p>
+                <p style="font-size: 0.95rem; margin: 5px 0 0 0; line-height: 1.5;">
+                    {{ daily_quote.zh }}
+                </p>
+                <p style="font-size: 0.75rem; margin: 5px 0 0 0; text-align: right; opacity: 0.7;">
+                    — {{ daily_quote.author }}
+                </p>
+            </div>
+            <span style="font-size: 1.2rem; line-height: 1; align-self: flex-end; color: #28a745;">”</span>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card" style="margin-bottom: 25px; background: white; border-top: 5px solid #3498db; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="margin: 0; color: #2980b9; font-size: 1.2rem;">🎯 目標進度</h3>
+        <button onclick="document.getElementById('goalModal').style.display='flex'" 
+                style="background: white; border: 1.5px solid #3498db; color: #3498db; padding: 5px 12px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; font-weight: bold;">
+            ⚙️ 設定
+        </button>
+    </div>
+
+    {% if goal %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+        <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px;">
+                <span>👟 每日步數</span>
+                <span style="color: #27ae60; font-weight: bold;">{{ progress.steps | default(0) }}%</span>
+            </div>
+            <div style="background: #eee; border-radius: 10px; height: 10px; width: 100%;">
+                <div style="background: #27ae60; width: {{ progress.steps | default(0) }}%; height: 100%; border-radius: 10px; transition: 1s;"></div>
+            </div>
+        </div>
+    
+        <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px;">
+                <span>💧 每日飲水</span>
+                <span style="color: #3498db; font-weight: bold;">{{ progress.water | default(0) }}%</span>
+            </div>
+            <div style="background: #eee; border-radius: 10px; height: 10px; width: 100%;">
+                <div style="background: #3498db; width: {{ progress.water | default(0) }}%; height: 100%; border-radius: 10px; transition: 1s;"></div>
+            </div>
+        </div>
+    </div>
+    {% if progress.weight_diff is defined %}
+        <p style="margin-top: 20px; font-size: 0.85rem; color: #666; background: #f8fafc; padding: 10px; border-radius: 8px; display: inline-block;">
+            ⚖️ 體重追蹤：距離理想還差 <strong>{{ progress.weight_diff }}</strong> kg
+        </p>
+    {% endif %}
+    {% else %}
+    <div style="text-align: center; padding: 20px; color: #888; font-size: 0.9rem;">
+        <p>尚未設定健康目標，設定目標更有動力！</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 25px;">
+    <h3 style="margin-top: 0; color: #2c3e50; font-size: 1.15rem; margin-bottom: 20px;">📊 近七日數據分析</h3>
+    <div style="height: 300px; width: 100%;">
+        <canvas id="healthChart"></canvas>
+    </div>
+</div>
+
+<div class="analysis-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 25px;">
+    <div class="info-card" style="background: white; border: 1px solid #e2e8f0; border-left: 5px solid #fbbf24; border-radius: 12px; padding: 20px;">
+        <h3 style="margin-top: 0; color: #2c3e50; font-size: 1.1rem; margin-bottom: 12px;">🌤️ 天氣建議</h3>
+        <p style="margin: 0; color: #4b5563; font-size: 0.95rem; line-height: 1.6;">
+            {{ weather_suggestion }}
+        </p>
+    </div>
+
+    <div class="info-card" style="background: white; border: 1px solid #e2e8f0; border-left: 5px solid #8b5cf6; border-radius: 12px; padding: 20px;">
+        <h3 style="margin-top: 0; color: #2c3e50; font-size: 1.1rem; margin-bottom: 12px;">🧠 AI 分析</h3>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            {% for suggestion in health_suggestions %}
+                <div style="color: #4b5563; font-size: 0.95rem; line-height: 1.5;">{{ suggestion | safe }}</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div style="text-align: center; margin-bottom: 40px;">
+    <h3 style="margin-top: 0; font-size: 1.2rem; color: #2c3e50;">今天過得如何？</h3>
+    <a href="{{ url_for('main.add_data') }}" style="display: inline-block; width: 100%; max-width: 300px; padding: 15px; background: #27ae60; color: white; text-decoration: none; border-radius: 50px; font-weight: bold; font-size: 1rem; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2);">+ 錄入今日數據</a>
+</div>
+
+<div id="goalModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:2000; align-items:center; justify-content:center; padding: 20px;">
+    <div style="background:white; width:100%; max-width:400px; padding:25px; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+        <h3 style="margin-top:0; color: #2c3e50;">🎯 設定健康目標</h3>
+        <form action="{{ url_for('main.update_goals') }}" method="post">
+            <div style="margin-bottom:15px;">
+                <label style="display:block; margin-bottom:5px; font-size: 0.9rem; font-weight: bold;">理想體重 (kg)</label>
+                <input type="number" step="0.1" name="weight_goal" value="{{ goal.weight_goal if goal else '' }}" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom:15px;">
+                <label style="display:block; margin-bottom:5px; font-size: 0.9rem; font-weight: bold;">每日步數目標</label>
+                <input type="number" name="steps_goal" value="{{ goal.steps_goal if goal else '' }}" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom:20px;">
+                <label style="display:block; margin-bottom:5px; font-size: 0.9rem; font-weight: bold;">每日飲水目標 (ml)</label>
+                <input type="number" name="water_goal" value="{{ goal.water_goal if goal else '' }}" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; box-sizing: border-box;">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="submit" style="flex:1; padding:12px; background: #3498db; color:white; border:none; border-radius:12px; cursor:pointer; font-weight:bold;">儲存</button>
+                <button type="button" onclick="document.getElementById('goalModal').style.display='none'" style="flex:1; padding:12px; background:#eee; color:#666; border:none; border-radius:12px; cursor:pointer; font-weight: bold;">取消</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('healthChart').getContext('2d');
+    
+    // 這是 Flask 官方推薦傳遞列表到 JavaScript 的最安全寫法
+    const labels = {{ (chart_labels or []) | tojson | safe }};
+    const stepData = {{ (chart_steps or []) | tojson | safe }};
+    const waterData = {{ (chart_water or []) | tojson | safe }};
+
+    if (labels.length === 0) {
+        // 如果完全沒數據，在畫面上顯示提示文字而非空圖表
+        ctx.font = "16px Arial";
+        ctx.fillStyle = "#888";
+        ctx.textAlign = "center";
+        ctx.fillText("尚無足夠的歷史數據生成圖表", ctx.canvas.width/2, ctx.canvas.height/2);
+        return;
+    }
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '步數 👟',
+                data: stepData,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 3,
+                tension: 0.4,
+                yAxisID: 'y'
+            }, {
+                label: '飲水 (ml) 💧',
+                data: waterData,
+                borderColor: '#3498db',
+                backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                borderWidth: 3,
+                tension: 0.4,
+                yAxisID: 'y1'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: '步數' }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    grid: { drawOnChartArea: false },
+                    title: { display: true, text: '飲水 (ml)' }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

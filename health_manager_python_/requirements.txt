@@ -1,0 +1,3 @@
+Flask>=2.0        # Web 框架，用來建立後端網站與 API
+matplotlib>=3.3  # 繪圖套件，用於健康數據圖表視覺化
+requests>=2.25   # HTTP 請求套件，用來呼叫外部 API（例如天氣資料）

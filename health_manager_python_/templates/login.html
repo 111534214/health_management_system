@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登入 - 健康管理系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+        }
+
+        body { 
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; 
+            background-color: var(--bg-color); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px; /* 防止手機邊緣貼齊 */
+            box-sizing: border-box;
+        }
+
+        .container { 
+            background: #fff; 
+            padding: 40px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); 
+            width: 100%; 
+            max-width: 400px; /* 限制大螢幕寬度，小螢幕則滿幅 */
+            box-sizing: border-box;
+        }
+
+        h1 { 
+            text-align: center; 
+            color: #111827; 
+            margin-bottom: 24px; 
+            font-size: 28px; 
+            font-weight: 700;
+        }
+
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            font-weight: 600; 
+            color: #374151;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"], 
+        input[type="password"],
+        select { 
+            width: 100%; 
+            padding: 12px; 
+            margin-bottom: 20px; 
+            border: 1px solid #d1d5db; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-size: 16px; /* 防止 iOS 輸入時自動縮放 */
+            transition: border-color 0.2s, ring 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        button { 
+            width: 100%; 
+            background-color: var(--primary-color); 
+            color: white; 
+            padding: 12px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        button:hover { background-color: var(--primary-hover); }
+
+        .flashes { 
+            list-style: none; 
+            padding: 12px; 
+            margin-bottom: 20px; 
+            border-radius: 8px; 
+            font-size: 0.9rem;
+        }
+        .success { background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .danger { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+        /* --- 響應式媒體查詢 --- */
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+                box-shadow: none; /* 手機端通常偏好簡潔，可去掉陰影 */
+                background-color: transparent; /* 或者保持白色 */
+            }
+            body {
+                background-color: #fff; /* 手機端背景改純白 */
+                align-items: flex-start; /* 手機端表單靠上，避免被鍵盤擋住 */
+                padding-top: 50px;
+            }
+            h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>健康管理系統</h1>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <label for="username">用戶名</label>
+            <input type="text" id="username" name="username" placeholder="請輸入帳號" required>
+            
+            <label for="password">密碼</label>
+            <input type="password" id="password" name="password" placeholder="請輸入密碼" required>
+        
+            <button type="submit">登入系統</button>
+        </form>
+
+    </div>
+</body>
+</html>

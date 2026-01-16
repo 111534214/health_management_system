@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康管理系統</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #5dade2;
+            --secondary-color: #f8fbfd;
+            --navbar-bg: #ffffff;
+            --success-color: #58d68d;
+            --danger-color: #ec7063;
+            --text-color: #4a4a4a;
+            --card-bg: #ffffff;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--secondary-color);
+            margin: 0;
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden; /* 防止手機版左右滑動 */
+        }
+
+        /* --- 導覽列優化 --- */
+        .navbar {
+            background-color: var(--navbar-bg);
+            padding: 0.8rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 2000;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+        }
+
+        .nav-brand {
+            color: var(--primary-color);
+            font-size: 1.4rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 漢堡選單按鈕 (手機版顯示) */
+        .menu-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            padding: 5px;
+        }
+
+        .menu-toggle span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background-color: var(--primary-color);
+            border-radius: 3px;
+            transition: var(--transition);
+        }
+
+        /* 導覽連結清單 */
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: #7f8c8d;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: var(--transition);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary-color);
+            background: #f0f7fd;
+        }
+
+        .logout-btn {
+            border: 1.5px solid var(--danger-color) !important;
+            color: var(--danger-color) !important;
+        }
+
+        .logout-btn:hover {
+            background-color: var(--danger-color) !important;
+            color: white !important;
+        }
+
+        /* --- 內容區塊 --- */
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+            transition: var(--transition);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            animation: slideDown 0.4s ease;
+        }
+        .alert-success { background: #e8f8f0; color: #1e8449; border-left: 5px solid var(--success-color); }
+        .alert-danger { background: #fdedec; color: #943126; border-left: 5px solid var(--danger-color); }
+        .alert-info { background: #ebf5fb; color: #21618c; border-left: 5px solid var(--primary-color); }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 響應式媒體查詢 (Mobile First 概念) --- */
+        @media (max-width: 992px) {
+            .menu-toggle {
+                display: flex;
+            }
+
+            .nav-links {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background-color: white;
+                flex-direction: column;
+                padding: 20px;
+                gap: 15px;
+                box-shadow: 0 10px 15px rgba(0,0,0,0.05);
+                clip-path: circle(0% at 100% 0%); /* 隱藏選單 */
+                transition: clip-path 0.5s ease-in-out;
+            }
+
+            .nav-links.active {
+                clip-path: circle(150% at 100% 0%); /* 顯示選單 */
+            }
+
+            .nav-links li {
+                width: 100%;
+                text-align: center;
+            }
+
+            .nav-links a {
+                display: block;
+                padding: 12px;
+                font-size: 1.1rem;
+            }
+
+            .logout-btn {
+                margin: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                width: 95%;
+                margin: 20px auto;
+            }
+            .nav-brand {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="{{ url_for('main.index') }}" class="nav-brand">🏥 健康管理系統</a>
+        
+        <button class="menu-toggle" id="mobile-menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <ul class="nav-links" id="nav-list">
+            <li><a href="{{ url_for('main.index') }}">🏠 儀表板</a></li>
+            <li><a href="{{ url_for('main.add_data') }}">📝 新增資料</a></li>
+            <li><a href="{{ url_for('main.history') }}">📜 歷史紀錄</a></li>
+            <li><a href="{{ url_for('main.analysis') }}">📊 圖表分析</a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="logout-btn">登出</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        const menuToggle = document.getElementById('mobile-menu');
+        const navList = document.getElementById('nav-list');
+
+        menuToggle.addEventListener('click', () => {
+            navList.classList.toggle('active');
+            
+            // 漢堡圖案變形動畫 (可選)
+            const spans = menuToggle.querySelectorAll('span');
+            spans[0].style.transform = navList.classList.contains('active') ? 'rotate(45deg) translate(5px, 6px)' : 'none';
+            spans[1].style.opacity = navList.classList.contains('active') ? '0' : '1';
+            spans[2].style.transform = navList.classList.contains('active') ? 'rotate(-45deg) translate(5px, -6px)' : 'none';
+        });
+
+        // 點擊連結後自動收起選單
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                navList.classList.remove('active');
+            });
+        });
+    </script>
+</body>
+</html>

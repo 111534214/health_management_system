@@ -1,0 +1,359 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<style>
+    /* --- 1. 全域變數與基礎設定 --- */
+    :root {
+        --primary-color: #3498db;
+        --success-color: #2ecc71;
+        --danger-color: #dc2626;
+        --text-main: #4b5563;
+        --bg-light: #f8fafc;
+    }
+
+    .history-container { 
+        width: 100%; 
+        margin-bottom: 30px; 
+    }
+
+    /* --- 2. 搜尋欄樣式 (電腦與手機通用) --- */
+    .search-container {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        margin-bottom: 25px;
+        border: 1px solid #f0f0f0;
+    }
+
+    .search-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: flex-end;
+    }
+
+    .search-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+        min-width: 180px;
+    }
+
+    .search-group label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #555;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .search-input {
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        background: #fcfcfc;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .search-input:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+        outline: none;
+        background: white;
+    }
+
+    .button-group {
+        display: flex;
+        gap: 10px;
+        min-width: 200px;
+    }
+
+    .btn-search {
+        flex: 2;
+        padding: 11px;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .btn-search:hover {
+        background: #2980b9;
+        transform: translateY(-2px);
+    }
+
+    .btn-reset {
+        flex: 1;
+        padding: 11px;
+        background: #f0f2f5;
+        color: #666;
+        text-align: center;
+        text-decoration: none;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* --- 3. 表格樣式 --- */
+    .responsive-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+
+    .responsive-table th {
+        padding: 16px 12px;
+        background: #fcfcfd;
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 0.9rem;
+        border-bottom: 1px solid #edf2f7;
+        text-align: center;
+    }
+
+    .responsive-table td {
+        padding: 16px 12px;
+        text-align: center;
+        border-bottom: 1px solid #f7fafc;
+        vertical-align: middle;
+    }
+
+    .data-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: var(--bg-light);
+        border: 1px solid #e2e8f0;
+        margin: 2px;
+        font-size: 0.85rem;
+    }
+
+    .btn-action {
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .btn-edit { background: #eff6ff; color: #2563eb; border: none; }
+    .btn-edit:hover { background: #2563eb; color: white; }
+    
+    .btn-delete { background: #fef2f2; color: var(--danger-color); border: none; }
+    .btn-delete:hover { background: var(--danger-color); color: white; }
+
+    /* --- 4. 響應式佈局 (手機版) --- */
+    @media screen and (max-width: 992px) {
+        .responsive-table thead { display: none; }
+
+        .responsive-table, 
+        .responsive-table tbody, 
+        .responsive-table tr, 
+        .responsive-table td {
+            display: block;
+            width: 100%;
+        }
+
+        .responsive-table tr {
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .responsive-table td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border: none;
+            text-align: left !important;
+        }
+
+        .responsive-table td::before {
+            content: attr(data-label);
+            font-weight: 600;
+            color: #475569;
+            margin-right: 10px;
+        }
+
+        /* 讓操作按鈕在手機版呈現直排 */
+        .responsive-table td[data-label="管理操作"] div {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+        }
+        
+        .btn-action { width: 100%; }
+    }
+</style>
+
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 35px; flex-wrap: wrap; gap: 20px;">
+    <div>
+        <h2 style="margin:0; color: #1f2937;">📜 歷史紀錄</h2>
+        <p style="color: #64748b; margin: 8px 0 0 0;">回顧您的健康指標，持續追求進步。</p>
+    </div>
+    <div style="text-align: right;">
+        <span style="background: #f1f5f9; border: 1px solid #e2e8f0; padding: 10px 18px; border-radius: 30px; font-size: 0.9rem; color: #475569;">
+            當前：<strong>{{ session['active_profile_name'] }}</strong>
+        </span>
+    </div>
+</div>
+
+<div class="search-container">
+    <form action="{{ url_for('main.history') }}" method="get" class="search-form">
+        
+        <div class="search-group">
+            <label>🔍 關鍵字搜尋</label>
+            <input type="text" name="q" value="{{ search_query or '' }}" 
+                   placeholder="搜尋備註或心情..." class="search-input">
+        </div>
+
+        <div class="search-group">
+            <label>📅 開始日期</label>
+            <input type="date" name="start" value="{{ start_date or '' }}" class="search-input">
+        </div>
+
+        <div class="search-group">
+            <label>📅 結束日期</label>
+            <input type="date" name="end" value="{{ end_date or '' }}" class="search-input">
+        </div>
+
+        <div class="button-group">
+            <button type="submit" class="btn-search">搜尋紀錄</button>
+            <a href="{{ url_for('main.history') }}" class="btn-reset">清空</a>
+        </div>
+    </form>
+</div>
+
+<div class="history-container">
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                <th style="text-align: left; padding-left: 20px;">日期</th>
+                <th>生活狀態</th> 
+                <th>活動與代謝</th> 
+                <th>體態與 BMI</th> 
+                <th>🔬 InBody 核心指標</th> <th>血壓</th> 
+                <th style="text-align: left;">備註</th>
+                <th style="width: 180px;">管理</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in records %}
+            <tr>
+                <td data-label="日期" style="text-align: left; padding-left: 20px; font-weight: 700; color: #1e293b;">
+                    {{ r.date }}
+                </td>
+                
+                <td data-label="生活狀態">
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <div>
+                            {% if r.mood == '好' %}
+                                <span style="background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;">😊 好</span>
+                            {% elif r.mood == '差' %}
+                                <span style="background: #fee2e2; color: #991b1b; padding: 2px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;">☹️ 差</span>
+                            {% else %}
+                                <span style="background: #f1f5f9; color: #475569; padding: 2px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;">😐 普通</span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;">
+                            💤 {{ r.sleep_hours or '--' }}h · 💧 {{ r.water_ml or '--' }}ml
+                        </div>
+                    </div>
+                </td>
+
+                <td data-label="活動與代謝">
+                    <div style="display: inline-block; text-align: center;">
+                        <div style="font-size: 0.95rem; color: #1e293b; margin-bottom: 4px;">🏃 {{ r.steps or '0' }} 步</div>
+                        <div class="data-pill" style="color: #b45309; background: #fffbeb;">BMR: {{ r.bmr or '--' }}</div>
+                    </div>
+                </td>
+
+                <td data-label="體態與 BMI">
+                    <div>
+                        <div style="font-weight: 600;">{{ r.weight or '--' }} kg</div>
+                        <div style="font-size: 0.85rem; color: #3b82f6;">BMI: {{ r.bmi or '--' }}</div>
+                        <div style="font-size: 0.85rem; color: #10b981;">體脂: {{ r.body_fat or '--' }}%</div>
+                    </div>
+                </td>
+
+                <td data-label="InBody 指標">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                        <span class="data-pill" title="肌肉量">💪 {{ r.muscle_mass or '--' }}kg</span>
+                        <span class="data-pill" title="內臟脂肪" style="background: {% if r.visceral_fat and r.visceral_fat >= 10 %}#fef2f2{% else %}#f8fafc{% endif %}; color: {% if r.visceral_fat and r.visceral_fat >= 10 %}#dc2626{% else %}#475569{% endif %};">
+                            🔥 內脂: {{ r.visceral_fat or '--' }}
+                        </span>
+                        {% if r.smi %}
+                        <span style="font-size: 0.75rem; color: #6366f1;">SMI: {{ r.smi }}</span>
+                        {% endif %}
+                    </div>
+                </td>
+
+                <td data-label="血壓">
+                    {% if r.sys_bp and r.dia_bp %}
+                        <span style="font-family: monospace; font-weight: 600; color: #be123c; background: #fff1f2; padding: 4px 8px; border-radius: 6px;">
+                            {{ r.sys_bp }} / {{ r.dia_bp }}
+                        </span>
+                    {% else %}
+                        <span style="color: #cbd5e1;">--</span>
+                    {% endif %}
+                </td>
+
+                <td data-label="備註" style="text-align: left;">
+                    <div style="max-width: 150px; font-size: 0.85rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ r.notes }}">
+                        {{ r.notes or '-' }}
+                    </div>
+                </td>
+
+                <td data-label="管理操作">
+                    <div style="display: flex; gap: 8px; justify-content: center;">
+                        <a href="{{ url_for('main.edit_record', record_id=r.id) }}" class="btn-action btn-edit">
+                            ✏️ 編輯
+                        </a>
+                        <form action="{{ url_for('main.delete_record', record_id=r.id) }}" method="post" onsubmit="return confirm('確定要刪除這筆紀錄嗎？');">
+                            <button type="submit" class="btn-action btn-delete">
+                                🗑️ 刪除
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if not records %}
+    <div style="padding: 80px 20px; text-align: center; background: white; border-radius: 12px; margin-top: 25px; border: 2px dashed #e2e8f0;">
+        <div style="font-size: 3rem; margin-bottom: 15px;">🔍</div>
+        <p style="color: #64748b; font-size: 1.1rem; margin-bottom: 20px;">目前尚無紀錄</p>
+        <a href="{{ url_for('main.add_data') }}" style="background: var(--primary-color); color: white; text-decoration: none; padding: 12px 30px; border-radius: 30px; font-weight: bold; display: inline-block;">
+            馬上新增第一筆數據
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

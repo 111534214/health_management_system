@@ -1,0 +1,423 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<style>
+    /* 響應式佈局核心 */
+    .data-management-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 30px;
+    }
+
+    /* 手機版移除分欄線，改為上下間距 */
+    @media (max-width: 768px) {
+        .csv-section-left {
+            padding-right: 0 !important;
+            border-right: none !important;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 25px;
+        }
+        .form-group input, .form-group select, textarea {
+            width: 100% !important;
+            box-sizing: border-box;
+        }
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        color: #444;
+    }
+
+    .form-input {
+        width: 95%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: border-color 0.3s;
+    }
+
+    .form-input:focus {
+        border-color: var(--primary-color);
+        outline: none;
+    }
+
+    .card h4 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    input:invalid {
+        border-color: #ffcccc !important;
+    }
+
+    /* 讓使用者一眼看出必填欄位 */
+    .form-group label:after {
+        content: " *";
+        color: #e74c3c;
+        font-weight: bold;
+    }
+
+    /* 備註欄位不標星號的處理 */
+    .form-group:has(textarea) label:after, 
+    .form-group:has(input[name="bmr"]) label:after {
+        content: "";
+    }
+</style>
+
+<div class="page-header" style="margin-bottom: 30px; padding: 0 10px;">
+    <h2>📝 資料管理與錄入</h2>
+    <p style="color: #666;">您可以透過 CSV 檔案整批匯入，或是在下方手動新增健康指標。</p>
+</div>
+
+<div class="card" style="background: #fff9f5; border: 1px solid #ffe8d6; border-radius: 12px; padding: 20px; margin-bottom: 25px;">
+    <h4 style="color: #e67e22; margin-top: 0;"><i class="fas fa-utensils"></i> 智慧食物熱量查詢</h4>
+    <p style="font-size: 0.85rem; color: #666;">輸入一整餐的內容（例：兩顆蛋、一片吐司、黑咖啡），AI 會自動幫您加總。</p>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+        <input type="text" id="foodInput" placeholder="例如: 100g雞胸肉, 一碗糙米飯" 
+               style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
+        
+        <button type="button" onclick="searchNutrition()" style="padding: 10px 20px; background: #e67e22; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">
+            🔍 查詢
+        </button>
+        
+        <button type="button" onclick="clearSearch()" style="padding: 10px 15px; background: #95a5a6; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">
+            🧹 清除
+        </button>
+    </div>
+
+    <div id="nutritionResult" style="display: none; background: #fff; padding: 15px; border-radius: 10px; border: 1px dashed #e67e22;">
+        </div>
+</div>
+
+<div class="card" style="border-top: 5px solid var(--primary-color); margin-bottom: 25px;">
+    <h3 style="margin-top: 0;">📂 CSV 檔案操作</h3>
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+    
+    <div class="data-management-grid">
+        <div class="csv-section-left" style="padding-right: 20px; border-right: 1px solid #eee;">
+            <p><strong>批量匯入：</strong></p>
+            <form action="{{ url_for('main.import_csv') }}" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 15px;">
+                <input type="file" name="file" accept=".csv" required style="padding: 15px; border: 2px dashed #ccc; border-radius: 8px; width: 100%; box-sizing: border-box; background: #fafafa;">
+                <button type="submit" class="btn-primary" style="padding: 12px; font-weight: bold; border-radius: 8px;">確認上傳匯入</button>
+            </form>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px 0;">
+            <p><strong>備份數據：</strong></p>
+            <a href="{{ url_for('main.export_csv') }}" style="display: inline-block; padding: 14px 25px; background: #95a5a6; color: white; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 0.95rem; transition: background 0.3s;">
+                📥 下載歷史紀錄 (CSV)
+            </a>
+            <p style="font-size: 0.8rem; color: #999; margin-top: 10px;">建議定期備份以確保數據安全</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-top: 0;">✨ 手動新增科學健康紀錄</h3>
+    <p style="font-size: 0.9rem; color: #888;">
+        當前錄入身分：<span style="color: var(--primary-color); font-weight: bold;">{{ session.get('display_name', '未知用戶') }}</span>
+    </p>
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+
+    <form action="{{ url_for('main.add_data') }}" method="post">
+        
+        <h4 style="color: var(--primary-color); margin-bottom: 15px;">📍 基礎量測 (對應報告左上)</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 25px;">
+            <div class="form-group">
+                <label>日期</label>
+                <input type="date" name="date" value="{{ today_date }}" required class="form-input">
+            </div>
+            <div class="form-group">
+                <label>體重 (kg)</label>
+                <input type="number" step="0.1" name="weight" placeholder="報告數值: 95.2" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>體脂率 (%)</label>
+                <input type="number" step="0.1" name="body_fat" placeholder="報告數值: 28.5" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>BMI</label>
+                <input type="number" step="0.1" name="bmi" placeholder="報告數值: 31.1" class="form-input" required>
+            </div>
+        </div>
+
+        <h4 style="color: var(--success-color); margin-bottom: 15px;">💪 肌肉與蛋白質分析</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 25px; padding: 15px; background-color: #f6fff9; border-radius: 10px; border: 1px solid #d4edda;">
+            <div class="form-group">
+                <label>肌肉量 (kg)</label>
+                <input type="number" step="0.1" name="muscle_mass" placeholder="報告數值: 64.6" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>骨骼肌量 SMM (kg)</label>
+                <input type="number" step="0.1" name="smm" placeholder="報告數值: 35.4" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>除脂體重 (kg)</label>
+                <input type="number" step="0.1" name="ffm" placeholder="報告數值: 68.1" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>肌少症指標 SMI</label>
+                <input type="number" step="0.1" name="smi" placeholder="報告數值: 9.7" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>蛋白質 (kg)</label>
+                <input type="number" step="0.1" name="protein" placeholder="報告數值: 20.8" class="form-input" required>
+            </div>
+        </div>
+
+        <h4 style="color: #3498db; margin-bottom: 15px;">🔬 代謝與內臟脂肪</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 25px; padding: 20px; background-color: #f0f7ff; border-radius: 12px; border: 1px dashed #3498db;">
+            <div class="form-group">
+                <label>內臟脂肪指數</label>
+                <input type="number" name="visceral_fat" placeholder="報告數值: 15" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>基礎代謝率 (BMR)</label>
+                <input type="number" name="bmr" placeholder="不知可不填，AI將自動估算" class="form-input">
+            </div>
+            <div class="form-group">
+                <label>體內年齡</label>
+                <input type="number" name="body_age" placeholder="報告數值: 45" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>細胞外液比例 (%)</label>
+                <input type="number" step="0.001" name="ecw_ratio" placeholder="報告數值: 39.7" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>推定骨量 (kg)</label>
+                <input type="number" step="0.1" name="bone_mass" placeholder="報告數值: 3.5" class="form-input" required>
+            </div>
+        </div>
+
+        <h4 style="color: #e74c3c; margin-bottom: 15px;">❤️ 心血管指標</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 25px; padding: 15px; background-color: #fff5f5; border-radius: 10px; border: 1px solid #fab1a0;">
+            <div class="form-group">
+                <label>收縮壓 (SYS) - 高壓</label>
+                <input type="number" name="sys_bp" placeholder="例如: 120" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>舒張壓 (DIA) - 低壓</label>
+                <input type="number" name="dia_bp" placeholder="例如: 80" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>全身體水份 (kg)</label>
+                <input type="number" step="0.1" name="body_water" placeholder="報告數值: 52.1" class="form-input" required>
+            </div>
+        </div>
+
+        <h4 style="color: #6c757d; margin-bottom: 15px;">🏃 生活習慣</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 25px;">
+            <div class="form-group">
+                <label>今日步數</label>
+                <input type="number" name="steps" placeholder="例如: 8000" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>心情</label>
+                <select name="mood" class="form-input">
+                    <option value="好">😊 好</option>
+                    <option value="普通" selected>😐 普通</option>
+                    <option value="差">☹️ 差</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>睡眠時數 (小時)</label>
+                <input type="number" step="0.1" name="sleep_hours" placeholder="例如: 7.5" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>飲水量 (ml)</label>
+                <input type="number" name="water_ml" placeholder="2000" class="form-input" required>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500;">📝 備註與備忘錄</label>
+            <textarea name="notes" rows="3" placeholder="例如：今日有重訓、早起血壓略高..." style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; box-sizing: border-box;"></textarea>
+        </div>
+
+        <input type="hidden" name="height" value="175"> 
+        
+        <button type="submit" style="margin-top: 30px; width: 100%; padding: 16px; background: var(--success-color); color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px rgba(88, 214, 141, 0.3);">
+            💾 儲存今日完整科學紀錄
+        </button>
+    </form>
+</div>
+
+<script>
+// 1. 執行查詢的函數
+async function searchNutrition() {
+    const food = document.getElementById('foodInput').value.trim();
+    const resultDiv = document.getElementById('nutritionResult');
+    
+    if(!food) {
+        alert("請輸入食物內容（例如：3顆蛋、100g雞肉）");
+        return;
+    }
+
+    // 顯示讀取狀態
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<p style="color: #666; font-size: 0.9rem;">⏳ 正在透過 AI 分析整餐營養成分...</p>';
+
+    try {
+        // 呼叫後端路由
+        const response = await fetch("{{ url_for('main.get_nutrition') }}?query=" + encodeURIComponent(food));
+        
+        if (!response.ok) throw new Error("Network response was not ok");
+        
+        const data = await response.json();
+
+        // 判斷是否有成功拿到數據 (即使是 0 也要處理提示)
+        if(data && typeof data.calories !== 'undefined') {
+            
+            // 如果熱量為 0，通常是描述不夠具體 (例: 只打 "雞肉" 而沒說多少)
+            if (data.calories === 0) {
+                resultDiv.innerHTML = `
+                    <p style="color: #e67e22; font-size: 0.9rem;">🔍 <b>解析成功但無法計算：</b></p>
+                    <p style="color: #666; font-size: 0.85rem;">翻譯結果: "${data.translated}"</p>
+                    <p style="color: #c0392b; font-size: 0.85rem; margin-top: 5px;">⚠️ 請加上數量描述，例如：<b>"1份"</b>香蕉 或 <b>"100克"</b>雞肉。</p>
+                `;
+                return;
+            }
+
+            // 正常顯示結果
+            resultDiv.innerHTML = `
+                <div style="font-size: 0.8rem; color: #888; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 10px;">
+                    📋 解析內容: <i>${data.translated}</i>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 0.95rem;">
+                    <div style="color: #d35400;">🔥 總熱量: <strong>${data.calories}</strong> kcal</div>
+                    <div style="color: #2980b9;">🍗 蛋白質: <strong>${data.protein}</strong> g</div>
+                    <div style="color: #27ae60;">🍞 碳水: <strong>${data.carbs}</strong> g</div>
+                    <div style="color: #7f8c8d;">🥓 脂肪: <strong>${data.fat}</strong> g</div>
+                </div>
+
+            `;
+        } else {
+            resultDiv.innerHTML = '<p style="color: #c0392b;">❌ 無法辨識該食物內容，請換個說法試試。</p>';
+        }
+    } catch (e) {
+        console.error("Fetch error:", e);
+        resultDiv.innerHTML = '<p style="color: #c0392b;">⚠️ 伺服器連線失敗，請稍後再試。</p>';
+    }
+}
+
+// 2. 清除按鈕的函數
+function clearSearch() {
+    const input = document.getElementById('foodInput');
+    const resultDiv = document.getElementById('nutritionResult');
+    
+    input.value = ''; // 清空輸入
+    resultDiv.style.display = 'none'; // 隱藏結果
+    resultDiv.innerHTML = ''; // 清空內容
+    input.focus(); // 讓游標回到輸入框
+}
+
+// 3. 填入數據的函數
+function fillCalories(val) {
+    // 假設你的手動錄入表單中熱量欄位的 id 是 'calories' (請根據實際 HTML 調整)
+    const calInput = document.getElementById('calories') || document.getElementById('calories_field');
+    
+    if(calInput) {
+        calInput.value = val;
+        
+        // 視覺特效
+        calInput.focus();
+        calInput.style.backgroundColor = "#e8f5e9";
+        calInput.style.border = "2px solid #27ae60";
+        
+        // 平滑滾動到輸入位置
+        calInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        setTimeout(() => { 
+            calInput.style.backgroundColor = "white"; 
+            calInput.style.border = "1px solid #ddd";
+        }, 1500);
+    } else {
+        alert(`計算結果為 ${val} kcal，但找不到填寫欄位。`);
+    }
+}
+
+function fillCalories(val) {
+    const calInput = document.getElementById('calories_field');
+    if(calInput) {
+        calInput.value = val;
+        calInput.focus();
+        calInput.style.backgroundColor = "#e8f5e9";
+        setTimeout(() => { calInput.style.backgroundColor = "white"; }, 1000);
+        alert("已填入熱量！別忘了繼續完成下方紀錄。");
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. 自動為所有數值欄位添加「即時檢查」監聽器
+    const numberInputs = document.querySelectorAll('input[type="number"]');
+    
+    numberInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            validateInput(this);
+        });
+    });
+
+    // 2. 核心檢查邏輯
+    function validateInput(input) {
+        const val = parseFloat(input.value);
+        const min = parseFloat(input.getAttribute('min'));
+        const max = parseFloat(input.getAttribute('max'));
+        const label = input.previousElementSibling ? input.previousElementSibling.innerText : "欄位";
+
+        // 清除先前的警告樣式
+        input.style.borderColor = "#ddd";
+        input.style.backgroundColor = "white";
+
+        if (!isNaN(val)) {
+            if ((min !== null && val < min) || (max !== null && val > max)) {
+                // 視覺防呆：變紅
+                input.style.borderColor = "#e74c3c";
+                input.style.backgroundColor = "#fff5f5";
+                
+                // 提示防呆：告知使用者合理範圍
+                let msg = `⚠️ 「${label}」數值異常！\n您輸入了 ${val}，但合理範圍應在 ${min || 0} 到 ${max || '上限'} 之間。`;
+                alert(msg);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // 3. 表單送出前的最後防呆總檢查 (Poka-Yoke Final Check)
+    const form = document.querySelector('form[action*="add_data"]');
+    form.addEventListener('submit', function(e) {
+        let hasError = false;
+        let firstErrorField = null;
+
+        numberInputs.forEach(input => {
+            if (!validateInput(input)) {
+                hasError = true;
+                if (!firstErrorField) firstErrorField = input;
+            }
+        });
+
+        // 特別防呆：檢查體重是否必填且大於 0
+        const weight = document.getElementsByName('weight')[0];
+        if (!weight.value || parseFloat(weight.value) <= 0) {
+            alert("❌ 錯誤：體重是必填欄位且必須大於 0！");
+            weight.focus();
+            hasError = true;
+            e.preventDefault();
+            return;
+        }
+
+        if (hasError) {
+            e.preventDefault(); // 攔截送出
+            alert("❌ 表單中有數值異常，請修正標示為紅色的欄位後再儲存。");
+            if (firstErrorField) firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
+});
+
+</script>
+{% endblock %}
