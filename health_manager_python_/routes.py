@@ -58,7 +58,7 @@ def get_weather_suggestion():
     import config 
     api_key = config.OPENWEATHER_API_KEY
     city = config.CITY_NAME
-    if api_key == 'YOUR_OPENWEATHER_API_KEY' or not city:
+    if api_key == '金鑰' or not city:
         return "⚠️ 請在 config.py 中設定 API 金鑰以啟用天氣建議。", None
     params = {'q': city, 'appid': api_key, 'units': 'metric', 'lang': 'zh_tw'}
     try:
@@ -1053,7 +1053,7 @@ def check_and_send_reminder(profile_name):
 
 def get_youtube_videos(exercise_keyword):
     # API 設定
-    API_KEY = "AIzaSyBKG-7rFznoaqHtlRBVBD2_L6dYia6tKX4"
+    API_KEY = "金鑰"
     search_url = "https://www.googleapis.com/youtube/v3/search"
     
     # 🚀 定義一些隨機修飾詞，讓「換一批」按鈕點下去有變化
@@ -1129,8 +1129,8 @@ def get_motivational_quote():
 
 
 def get_nutrition_info(chinese_query):
-    APP_ID = "c8f91468"
-    APP_KEY = "92a73885d05e3075d99b97175df0b72c"
+    APP_ID = "金鑰"
+    APP_KEY = "金鑰"
     url = "https://api.edamam.com/api/nutrition-data"
     
     try:
