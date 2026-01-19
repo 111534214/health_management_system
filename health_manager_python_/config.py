@@ -18,7 +18,7 @@ DB_PATH = os.path.join(BASE_DIR, 'health.db')
 
 # OpenWeather API 金鑰
 # ⚠️ 正式專案建議改用環境變數，不要直接寫在程式碼中
-OPENWEATHER_API_KEY = '2965d10756b6fcd98266fde79e3de351'
+OPENWEATHER_API_KEY = '金鑰'
 
 # 查詢的城市名稱（需使用英文）
 # 例如：Taipei、Tokyo、Seoul
